@@ -23,7 +23,7 @@ extension `Multiplication Tests` {
                             == (overflows ? UInt8.max : UInt8(oracle))
                     )
 
-                    do {
+                    do throws(Multiplication.Error) {
                         let exact = try Multiplication.exact(lhs, rhs)
                         #expect(!overflows)
                         if !overflows {
@@ -52,7 +52,7 @@ extension `Multiplication Tests` {
                     #expect(reported.value == lhs &* rhs)
                     #expect(Multiplication.saturating(lhs, rhs) == Int8(saturated))
 
-                    do {
+                    do throws(Multiplication.Error) {
                         let exact = try Multiplication.exact(lhs, rhs)
                         #expect(!overflows)
                         if !overflows {
