@@ -1,6 +1,6 @@
 # multiplication
 
-Use this package when you need to multiply two values and decide what happens when the product does not fit. This applies to fixed-width integers, to sign-magnitude integers stored as a `Polarity` and an unsigned magnitude, and to floating-point values whose rounding error must be kept. Start from `Multiplication`, and from `Multiplication.Signed` for sign-magnitude operands. For the other operations, use the sibling packages swift-addition, swift-subtraction and swift-division.
+Use this package when you need to multiply two values and decide what happens when the product does not fit. This applies to fixed-width integers, to sign-magnitude integers stored as a `Polarity` and an unsigned magnitude, and to floating-point values whose rounding error must be kept. Start from `Multiplication`, and from `Multiplication.Signed` for sign-magnitude operands. For the other operations, use the sibling packages addition, subtraction and division.
 
 ## Laws
 
