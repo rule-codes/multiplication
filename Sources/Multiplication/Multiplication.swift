@@ -1,6 +1,6 @@
 public import Polarity
 
-public enum Multiplication {}
+@frozen public enum Multiplication {}
 
 extension Multiplication {
 
