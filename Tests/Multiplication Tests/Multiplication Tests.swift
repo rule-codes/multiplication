@@ -111,5 +111,65 @@ extension `Multiplication Tests` {
             #expect(saturated.polarity == .negative)
             #expect(saturated.magnitude == .max)
         }
+
+        @Test
+        func `A signed product is positive for equal polarities and negative for different ones, and overflow is judged on the magnitude alone`() {
+            for lhsPolarity in Polarity.allCases {
+                for rhsPolarity in Polarity.allCases {
+                    let polarity: Polarity = lhsPolarity == rhsPolarity ? .positive : .negative
+                    for lhs in UInt8(1)...UInt8.max {
+                        for rhs in UInt8(1)...UInt8.max {
+                            let oracle = UInt16(lhs) * UInt16(rhs)
+                            let overflows = oracle > UInt16(UInt8.max)
+                            let saturated = Multiplication.Signed.saturating(
+                                lhsMagnitude: lhs,
+                                lhsPolarity: lhsPolarity,
+                                rhsMagnitude: rhs,
+                                rhsPolarity: rhsPolarity
+                            )
+                            #expect(saturated.polarity == polarity)
+                            #expect(saturated.magnitude == (overflows ? UInt8.max : UInt8(oracle)))
+                            do throws(Multiplication.Error) {
+                                let exact = try Multiplication.Signed.exact(
+                                    lhsMagnitude: lhs,
+                                    lhsPolarity: lhsPolarity,
+                                    rhsMagnitude: rhs,
+                                    rhsPolarity: rhsPolarity
+                                )
+                                #expect(!overflows)
+                                #expect(exact.polarity == polarity)
+                                #expect(exact.magnitude == UInt8(truncatingIfNeeded: oracle))
+                            } catch {
+                                #expect(overflows)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test
+        func `A signed product never returns negative zero`() throws {
+            for lhsPolarity in Polarity.allCases {
+                for rhsPolarity in Polarity.allCases {
+                    for magnitude in UInt8.min...UInt8.max {
+                        let exact = try Multiplication.Signed.exact(
+                            lhsMagnitude: UInt8.zero,
+                            lhsPolarity: lhsPolarity,
+                            rhsMagnitude: magnitude,
+                            rhsPolarity: rhsPolarity
+                        )
+                        let saturated = Multiplication.Signed.saturating(
+                            lhsMagnitude: magnitude,
+                            lhsPolarity: lhsPolarity,
+                            rhsMagnitude: UInt8.zero,
+                            rhsPolarity: rhsPolarity
+                        )
+                        #expect(exact.polarity == .positive && exact.magnitude == 0)
+                        #expect(saturated.polarity == .positive && saturated.magnitude == 0)
+                    }
+                }
+            }
+        }
     }
 }
