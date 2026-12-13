@@ -11,14 +11,16 @@
                 "Multiplication.Signed.exact(lhsMagnitude:lhsPolarity:rhsMagnitude:rhsPolarity:)",
                 expected: 0
             ) {
-                Benchmark.consume(
-                    try? Multiplication.Signed.exact(
-                        lhsMagnitude: UInt(3),
-                        lhsPolarity: .negative,
-                        rhsMagnitude: UInt(7),
-                        rhsPolarity: .positive
+                do {
+                    Benchmark.consume(
+                        try Multiplication.Signed.exact(
+                            lhsMagnitude: UInt(3),
+                            lhsPolarity: .negative,
+                            rhsMagnitude: UInt(7),
+                            rhsPolarity: .positive
+                        )
                     )
-                )
+                } catch {}
             }
         }
 
