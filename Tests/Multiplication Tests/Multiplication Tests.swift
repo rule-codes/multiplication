@@ -9,60 +9,51 @@ extension `Multiplication Tests` {
     struct `Multiplication kernels implement checked exact and saturating arithmetic` {
 
         @Test
-        func `UInt8 kernels agree with a UInt16 oracle exhaustively`() {
-            for lhs in UInt8.min...UInt8.max {
-                for rhs in UInt8.min...UInt8.max {
-                    let oracle = UInt16(lhs) * UInt16(rhs)
-                    let overflows = oracle > UInt16(UInt8.max)
-                    let reported = Multiplication.reporting(lhs, rhs)
+        func `Reporting returns the wrapping product and flags overflow exactly when the product is out of range`() {
+            forEveryPair(of: UInt8.self) { lhs, rhs, oracle in
+                let reported = Multiplication.reporting(lhs, rhs)
+                #expect(reported.value == lhs &* rhs)
+                #expect(reported.overflow == !fits(oracle, in: UInt8.self))
+            }
+            forEveryPair(of: Int8.self) { lhs, rhs, oracle in
+                let reported = Multiplication.reporting(lhs, rhs)
+                #expect(reported.value == lhs &* rhs)
+                #expect(reported.overflow == !fits(oracle, in: Int8.self))
+            }
+        }
 
-                    #expect(reported.overflow == overflows)
-                    #expect(reported.value == lhs &* rhs)
-                    #expect(
-                        Multiplication.saturating(lhs, rhs)
-                            == (overflows ? UInt8.max : UInt8(oracle))
-                    )
-
-                    do throws(Multiplication.Error) {
-                        let exact = try Multiplication.exact(lhs, rhs)
-                        #expect(!overflows)
-                        if !overflows {
-                            #expect(exact == UInt8(oracle))
-                        }
-                    } catch {
-                        #expect(overflows)
-                        #expect(error == .overflow)
-                    }
+        @Test
+        func `Exact throws exactly when reporting flags overflow and otherwise returns the true product`() {
+            forEveryPair(of: UInt8.self) { lhs, rhs, oracle in
+                do throws(Multiplication.Error) {
+                    let exact = try Multiplication.exact(lhs, rhs)
+                    #expect(!Multiplication.reporting(lhs, rhs).overflow)
+                    #expect(Int(exact) == oracle)
+                } catch {
+                    #expect(Multiplication.reporting(lhs, rhs).overflow)
+                    #expect(error == .overflow)
+                }
+            }
+            forEveryPair(of: Int8.self) { lhs, rhs, oracle in
+                do throws(Multiplication.Error) {
+                    let exact = try Multiplication.exact(lhs, rhs)
+                    #expect(!Multiplication.reporting(lhs, rhs).overflow)
+                    #expect(Int(exact) == oracle)
+                } catch {
+                    #expect(Multiplication.reporting(lhs, rhs).overflow)
+                    #expect(error == .overflow)
                 }
             }
         }
 
         @Test
-        func `Int8 kernels agree with an Int16 oracle exhaustively`() {
-            for rawLHS in UInt8.min...UInt8.max {
-                for rawRHS in UInt8.min...UInt8.max {
-                    let lhs = Int8(bitPattern: rawLHS)
-                    let rhs = Int8(bitPattern: rawRHS)
-                    let oracle = Int16(lhs) * Int16(rhs)
-                    let overflows = oracle < Int16(Int8.min) || oracle > Int16(Int8.max)
-                    let saturated = min(Int16(Int8.max), max(Int16(Int8.min), oracle))
-                    let reported = Multiplication.reporting(lhs, rhs)
-
-                    #expect(reported.overflow == overflows)
-                    #expect(reported.value == lhs &* rhs)
-                    #expect(Multiplication.saturating(lhs, rhs) == Int8(saturated))
-
-                    do throws(Multiplication.Error) {
-                        let exact = try Multiplication.exact(lhs, rhs)
-                        #expect(!overflows)
-                        if !overflows {
-                            #expect(exact == Int8(oracle))
-                        }
-                    } catch {
-                        #expect(overflows)
-                        #expect(error == .overflow)
-                    }
-                }
+        func `Saturating returns the true product, or on overflow the extreme with the sign of the true product`() {
+            forEveryPair(of: UInt8.self) { lhs, rhs, oracle in
+                #expect(Multiplication.saturating(lhs, rhs) == (fits(oracle, in: UInt8.self) ? UInt8(oracle) : .max))
+            }
+            forEveryPair(of: Int8.self) { lhs, rhs, oracle in
+                let expected: Int8 = fits(oracle, in: Int8.self) ? Int8(oracle) : (oracle < 0 ? .min : .max)
+                #expect(Multiplication.saturating(lhs, rhs) == expected)
             }
         }
 
@@ -170,6 +161,21 @@ extension `Multiplication Tests` {
                     }
                 }
             }
+        }
+    }
+}
+
+private func fits<Value: FixedWidthInteger>(_ oracle: Int, in _: Value.Type) -> Bool {
+    (Int(Value.min)...Int(Value.max)).contains(oracle)
+}
+
+private func forEveryPair<Value: FixedWidthInteger>(
+    of _: Value.Type,
+    _ body: (Value, Value, Int) -> Void
+) {
+    for lhs in Value.min...Value.max {
+        for rhs in Value.min...Value.max {
+            body(lhs, rhs, Int(lhs) * Int(rhs))
         }
     }
 }
