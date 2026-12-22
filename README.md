@@ -4,6 +4,13 @@ Use this package when you need to multiply two values and decide what happens wh
 
 Class: atom.
 
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/multiplication", branch: "main")`
+- `.product(name: "Multiplication", package: "multiplication")`
+
 ## Products
 
 - `Multiplication` (library)
