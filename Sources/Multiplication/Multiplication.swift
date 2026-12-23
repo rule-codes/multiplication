@@ -33,6 +33,16 @@ extension Multiplication {
         if Value.isSigned && ((lhs < .zero) != (rhs < .zero)) { return .min }
         return .max
     }
+
+    @inlinable
+    public static func saturating<Value: FixedWidthInteger>(
+        _ value: Value,
+        powerOfTwo exponent: UInt
+    ) -> Value {
+        let shifted = value << exponent
+        guard shifted >> exponent != value else { return shifted }
+        return value < .zero ? .min : .max
+    }
 }
 
 extension Multiplication {

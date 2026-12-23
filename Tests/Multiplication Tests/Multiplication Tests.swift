@@ -58,6 +58,31 @@ extension `Multiplication Tests` {
         }
 
         @Test
+        func `Saturating by a power of two returns the true product, or on overflow the extreme with the sign of the value`() {
+            for exponent in UInt(0)...20 {
+                for value in UInt8.min...UInt8.max {
+                    let oracle = Int(value) << exponent
+                    let expected: UInt8 = fits(oracle, in: UInt8.self) ? UInt8(oracle) : .max
+                    #expect(Multiplication.saturating(value, powerOfTwo: exponent) == expected)
+                }
+                for value in Int8.min...Int8.max {
+                    let oracle = Int(value) << exponent
+                    let expected: Int8 = fits(oracle, in: Int8.self) ? Int8(oracle) : (oracle < 0 ? .min : .max)
+                    #expect(Multiplication.saturating(value, powerOfTwo: exponent) == expected)
+                }
+            }
+        }
+
+        @Test
+        func `Saturating by a power of two past every width keeps zero and saturates the rest`() {
+            #expect(Multiplication.saturating(0, powerOfTwo: .max) == 0)
+            #expect(Multiplication.saturating(1, powerOfTwo: .max) == Int.max)
+            #expect(Multiplication.saturating(-1, powerOfTwo: .max) == Int.min)
+            #expect(Multiplication.saturating(UInt64(1), powerOfTwo: 63) == 1 << 63)
+            #expect(Multiplication.saturating(UInt64(1), powerOfTwo: 64) == .max)
+        }
+
+        @Test
         func `signed saturation chooses the product-sign extreme`() {
             #expect(Multiplication.saturating(Int8.max, 2) == Int8.max)
             #expect(Multiplication.saturating(Int8.min, 2) == Int8.min)
